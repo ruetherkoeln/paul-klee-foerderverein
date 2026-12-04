@@ -3,8 +3,9 @@
 //
 // Hinter einem gemeinsamen Passwort (MITGLIEDER_PASSWORT). Gezeigt werden nur
 // Dokumente, die der Vorstand unter /vorstand/dokumente/ für Mitglieder
-// freigegeben hat, geordnet nach Rubriken. Satzung und Beitragsordnung sind
-// ohnehin öffentlich und stehen hier zusätzlich fest in ihrer Rubrik.
+// freigegeben hat, geordnet nach Rubriken. Die Satzung ist ohnehin öffentlich
+// und steht hier zusätzlich fest in ihrer Rubrik; die Beitragsordnung stellt
+// der Vorstand selbst als Dokument ein.
 import Base from '../../layouts/Base.astro';
 import { MITGLIEDER, START } from '../../lib/mitglieder-bereich.ts';
 import { KONTAKT, groesse } from '../../lib/vorstand.ts';
@@ -46,12 +47,6 @@ const FEST: Record<string, Eintrag[]> = {
       info: 'PDF',
       ansehen: '/dokumente/foerderverein-satzung.pdf',
       laden: '/dokumente/foerderverein-satzung.pdf',
-    },
-    {
-      titel: 'Beitragsordnung',
-      info: 'PDF',
-      ansehen: '/dokumente/foerderverein-beitragsordnung.pdf',
-      laden: '/dokumente/foerderverein-beitragsordnung.pdf',
     },
   ],
 };
