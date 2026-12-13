@@ -8,7 +8,7 @@
 // Aufnahmeantrag mit Beitragspflicht, über den der Vorstand erst entscheidet.
 // Er braucht die zusätzliche Erklärung zur Rechtsverbindlichkeit und darf
 // nicht von ERFASSUNG_AKTIV oder dem Enddatum der Erfassung abhängen — die
-// Erfassung läuft am 30.11.2026 aus, Mitglied werden kann man danach weiter.
+// Erfassung läuft am 31.01.2027 aus, Mitglied werden kann man danach weiter.
 //
 // Gespeichert wird in dieselbe Tabelle. Die Spalte `quelle` unterscheidet
 // beide Wege, und der Verein hat eine einzige Liste statt zweier.

@@ -11,7 +11,7 @@ import { STEUER } from './verein-steuer.ts';
 export const ERFASSUNG = {
   // Enddatum des Erfassungszeitraums (einschließlich). Ab dem Folgetag zeigen
   // /mitglied-werden und der API-Endpoint die Hinweisseite bzw. lehnen ab.
-  ENDE: '2026-11-30',
+  ENDE: '2027-01-31',
 
   // Beitragsstufen und zulässiger Rahmen für den freien Betrag (in Euro)
   STUFEN: [12, 24, 36, 60] as const,
