@@ -179,7 +179,7 @@
       x.beginPath(); x.moveTo(60, 60); x.lineTo(60, 240); x.arc(130, 240, 70, Math.PI, 0, true); x.lineTo(200, 60); x.stroke();
       for (let i = 0; i < 4; i++) { x.strokeRect(400, 20 + i * 40, 40, 40); }
       const t = tex(c); const m = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
-      m.rotation.x = -Math.PI / 2; m.position.set(-8, .05, 90); scene.add(m); }
+      m.rotation.x = -Math.PI / 2; m.scale.set(.83, .83, 1); m.position.set(0, .05, 85); scene.add(m); }
 
     // Straßen
     function streetTex(W: number) { const c = document.createElement('canvas'); c.width = 200; c.height = W * 10; const x = ctx2d(c), h = c.height;
@@ -229,10 +229,36 @@
     const cR = M({ color: 0x4b5054 });
     blk(school, -4, 10, 32.9, 42, 7.5, [cS, cS, cR, cR, cA, cA]);
     blk(school, -16, 6, 42, 54, 6, [cS, cS, cR, cR, cB, cB]);
-    // Turnhalle
-    const gL = plain(30, 10, '#d2d4d1', [[6.4, 8.8]], '#58707c'), gS = plain(24, 10, '#d2d4d1', [[6.4, 8.8]], '#58707c');
-    blk(school, -21, 9, 54, 78, 10, [gS, gS, M({ color: 0xeceeec }), flat, gL, gL]);
-    blk(school, -21.3, 9.3, 53.7, 78.3, .5, M({ color: 0xb4b8b6 }), 10);
+    // Turnhalle auf Stützen, darunter überdachter Schulhof
+    const GY = 5, GH = 9;
+    const gL = plain(30, GH, '#d2d4d1', [[4.6, 7.8]], '#58707c'), gS = plain(24, GH, '#d2d4d1', [[4.6, 7.8]], '#58707c');
+    blk(school, -21, 9, 54, 78, GH, [gS, gS, M({ color: 0xeceeec }), M({ color: 0x9a9c9b }), gL, gL], GY);
+    blk(school, -21.3, 9.3, 53.7, 78.3, .5, M({ color: 0xb4b8b6 }), GY + GH);
+    const colM = M({ color: 0xbdb9b2 });
+    for (const u of [-20.4, -13, -6, 1, 8.4]) for (const v of [54.6, 66, 77.4]) blk(school, u - .35, u + .35, v - .35, v + .35, GY, colM);
+    { const c = new THREE.Mesh(new THREE.PlaneGeometry(29.4, 23.4), M({ color: 0xddd6c8 })); c.rotation.x = -Math.PI / 2; c.position.set(-6, .025, 66); c.receiveShadow = true; school.add(c); }
+
+    // Einfriedung zur Gerresheimer Straße mit Tor als einzigem Zugang
+    { const g = new THREE.Group(); g.position.set(-57, 0, 71); g.rotation.y = -36.7 * Math.PI / 180; school.add(g);
+      const fc = document.createElement('canvas'); fc.width = 64; fc.height = 128;
+      { const x = ctx2d(fc); x.fillStyle = '#2c3134'; x.fillRect(0, 6, 64, 7); x.fillRect(0, 112, 64, 7); for (let i = 5; i < 64; i += 16) x.fillRect(i, 6, 5, 122); }
+      const wall = M({ color: 0x93391f });
+      const panel = (par: THREE.Object3D, a: number, b: number, z: number, y: number, h: number, col: number) => {
+        const t = new THREE.CanvasTexture(fc); t.encoding = THREE.sRGBEncoding; t.wrapS = THREE.RepeatWrapping; t.repeat.set(b - a, 1);
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(b - a, h), M({ map: t, color: col, transparent: true, alphaTest: .5, side: THREE.DoubleSide }));
+        p.position.set((a + b) / 2, y + h / 2, z); p.castShadow = true; par.add(p); };
+      const seg = (par: THREE.Object3D, a: number, b: number, z: number) => {
+        blk(par, a, b, z - .2, z + .2, .8, wall); panel(par, a, b, z, .8, 1.4, 0xffffff);
+        for (let p = a; p <= b + .01; p += Math.max(4, (b - a) / Math.ceil((b - a) / 6))) blk(par, p - .25, p + .25, z - .25, z + .25, 2.3, wall); };
+      const z = -10.5, t0 = 0, t1 = 66, gt = 38, gw = 5;
+      seg(g, t0, gt - gw / 2 - .5, z); seg(g, gt + gw / 2 + .5, t1, z);
+      for (const p of [gt - gw / 2 - .5, gt + gw / 2 + .5]) blk(g, p - .5, p + .5, z - .5, z + .5, 2.9, wall);
+      for (const p of [gt - gw / 2 - .5, gt + gw / 2 + .5]) blk(g, p - .6, p + .6, z - .6, z + .6, .2, M({ color: 0xd8cfc0 }), 2.9);
+      panel(g, gt - gw / 2, gt, z, .1, 2.2, 0x55606a); panel(g, gt, gt + gw / 2, z, .1, 2.2, 0x55606a);
+      blk(g, gt - gw / 2, gt + gw / 2, z - .08, z + .08, .12, M({ color: 0x2c3134 }), 2.2);
+      const west = new THREE.Group(); west.position.set(t0, 0, z); west.rotation.y = 126.87 * Math.PI / 180; g.add(west); seg(west, 0, 100, 0);
+      const east = new THREE.Group(); east.position.set(t1, 0, z); east.rotation.y = 108.4 * Math.PI / 180; g.add(east); seg(east, 0, 60, 0);
+    }
 
     // ---------- Bäume ----------
     const trees = new THREE.Group(); scene.add(trees);
@@ -243,10 +269,19 @@
       for (let i = 0; i < 10; i++) { const s = r * rn(.42, .62), m = new THREE.Mesh(ico, leaf[i % 4]); m.scale.set(s, s * rn(.75, .95), s);
         const a = rn(0, 6.28), d = r * rn(0, .5); m.position.set(Math.cos(a) * d, h * rn(.55, .8), Math.sin(a) * d); m.castShadow = m.receiveShadow = true; g.add(m); }
       g.position.set(u, 0, v); trees.add(g); }
-    ([[-33, -20, 9], [-25, -6, 9], [-40, 24, 11], [-44, 52, 11], [-30, 61, 10], [16, -8, 7], [18, -25, 6], [19, 96, 7]] as V3[]).forEach(a => tree(...a));
+    ([[-33, -20, 9], [-25, -6, 9], [-40, 24, 11], [-44, 52, 11], [-30, 61, 10], [16, -8, 7], [18, -25, 6]] as V3[]).forEach(a => tree(...a));
 
     // ---------- Beschriftung ----------
-    const LAB: [string, V3][] = [['Hauptgebäude', [0, 28, -8]], ['Brandwand', [1.5, 24, 34]], ['Verbindungsbau', [-4, 8.5, 46]], ['Turnhalle', [-6, 11.5, 66]], ['Schulhof', [-24, 1.5, 14]], ['Gerresheimer Straße', [-41, .5, 83]]];
+    const LAB: [string, V3][] = [
+      ['Hauptgebäude', [0, 28, -8]],
+      ['Brandwand', [1.5, 24, 34]],
+      ['Verbindungsbau', [-4, 8.5, 46]],
+      ['Turnhalle auf Stützen', [-6, 15.5, 66]],
+      ['Überdachter Schulhof', [-6, 2.2, 62]],
+      ['Tor (einziger Zugang)', [-20.3, 3.6, 85.4]],
+      ['Schulhof', [-24, 1.5, 14]],
+      ['Gerresheimer Straße', [-41, .5, 83]],
+    ];
     const labs = $('pksm-labs');
     labs.innerHTML = LAB.map(l => `<div class="pksm-lab">${l[0]}</div>`).join('');
     const labEls = [...labs.children] as HTMLElement[], LV = LAB.map(l => new THREE.Vector3(...l[1])), tmp = new THREE.Vector3();
