@@ -7,6 +7,8 @@ export const MAIN_NAV = [
   // Der Namenspatron der Schule. Steht bewusst weit vorn: Er erklaert,
   // woher der Name und die drei Boegen im Logo kommen.
   { label: 'Paul Klee', href: '/paul-klee/' },
+  // Die Schule, die wir unterstützen — mit interaktivem 3D-Modell
+  { label: 'Schule', href: '/schule/' },
   { label: 'Mitgliedschaft', href: '/foerderverein/mitglied-werden/' },
   { label: 'Shop', href: '/shop/' },
   { label: 'Spenden', href: '/foerderverein/#spenden' },
