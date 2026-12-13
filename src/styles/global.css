@@ -28,6 +28,14 @@
   .btn-dark {
     @apply btn bg-navy-900 hover:bg-navy-800 text-white;
   }
+  /* Logo-Grün (untere Dachspitze) für Spenden und Mitglied werden —
+     freundlich und einladend. Dunkle Schrift: Kontrast 7,6:1 (AAA). */
+  .btn-green {
+    @apply btn bg-pk-green text-navy-900;
+  }
+  .btn-green:hover {
+    background-color: #6da32f;
+  }
   .btn-ghost {
     @apply btn border-2 border-navy-900 text-navy-900 hover:bg-navy-900 hover:text-white;
   }
