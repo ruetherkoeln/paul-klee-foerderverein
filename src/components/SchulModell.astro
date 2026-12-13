@@ -1,0 +1,299 @@
+---
+// Interaktives 3D-Modell der Paul-Klee-Schule (Three.js r128, lokal gebündelt).
+//
+// Übernommen aus pks-modell.html. Die Content-Security-Policy der Seite
+// erlaubt nur Skripte von der eigenen Domain (script-src 'self'), deshalb
+// kommt three nicht vom CDN, sondern als npm-Paket in das Seiten-Bundle.
+// Alle Selektoren tragen das Präfix „pksm-“, damit nichts mit dem
+// Seitenlayout kollidiert (die Beschriftungen entstehen per JS und
+// bekämen keine Astro-Scope-Attribute, daher is:global).
+---
+<div class="pksm-view" id="pksm-view">
+  <div class="pksm-load" id="pksm-load">Modell wird aufgebaut …</div>
+  <div class="pksm-labs" id="pksm-labs"></div>
+  <div class="pksm-comp" title="Nordrichtung"><div id="pksm-needle"></div></div>
+  <div class="pksm-ui">
+    <div class="pksm-grp" role="group" aria-label="Ansicht">
+      <button type="button" id="pksm-v-air" aria-pressed="true">Schrägluftbild</button>
+      <button type="button" id="pksm-v-top" aria-pressed="false">Draufsicht</button>
+      <button type="button" id="pksm-v-fac" aria-pressed="false">Fassade Südwest</button>
+    </div>
+    <div class="pksm-grp" role="group" aria-label="Optionen">
+      <button type="button" id="pksm-t-tree" aria-pressed="true">Bäume</button>
+      <button type="button" id="pksm-t-lab" aria-pressed="true">Beschriftung</button>
+      <button type="button" id="pksm-t-rot" aria-pressed="false">Drehen</button>
+    </div>
+    <div class="pksm-note">Maße aus Luftbild geschätzt, nicht vermessen</div>
+  </div>
+</div>
+
+<style is:global>
+  .pksm-view{--pksm-brick:#b0442c;--pksm-ink:#1d1f21;--pksm-sub:#5d6266;--pksm-panel:rgba(255,255,255,.9);--pksm-line:#dcd8d1;
+    position:relative;height:clamp(420px,70vh,640px);background:linear-gradient(#c4d5e1,#f1efea 70%);overflow:hidden;touch-action:none;color:var(--pksm-ink)}
+  .pksm-view canvas{display:block;width:100%;height:100%}
+  .pksm-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--pksm-sub);font-size:15px}
+  .pksm-labs{position:absolute;inset:0;pointer-events:none}
+  .pksm-lab{position:absolute;left:0;top:0;padding:4px 9px 4px 8px;background:var(--pksm-panel);border:1px solid var(--pksm-line);border-radius:6px;font-size:13px;font-weight:500;white-space:nowrap;display:flex;gap:6px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  .pksm-lab::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pksm-brick)}
+  .pksm-ui{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .pksm-grp{display:flex;background:var(--pksm-panel);border:1px solid var(--pksm-line);border-radius:10px;padding:3px;gap:2px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+  .pksm-grp button{font-weight:500;font-size:14px;font-family:inherit;white-space:nowrap;color:var(--pksm-ink);background:transparent;border:0;border-radius:7px;min-height:40px;padding:0 13px;cursor:pointer}
+  .pksm-grp button:hover{background:#eceae5}
+  .pksm-grp button[aria-pressed=true]{background:var(--pksm-brick);color:#fff}
+  .pksm-grp button:focus-visible{outline:2px solid var(--pksm-brick);outline-offset:2px}
+  .pksm-note{margin-left:auto;font-size:13px;color:var(--pksm-sub);background:var(--pksm-panel);border:1px solid var(--pksm-line);border-radius:8px;padding:6px 10px}
+  .pksm-comp{position:absolute;top:12px;right:12px;width:52px;height:52px;border-radius:50%;background:var(--pksm-panel);border:1px solid var(--pksm-line);display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+  #pksm-needle{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:22px solid var(--pksm-brick);position:relative;transform-origin:50% 70%}
+  #pksm-needle::after{content:"N";position:absolute;left:-5px;top:20px;font-weight:700;font-size:11px;color:var(--pksm-ink)}
+  @media(max-width:600px){.pksm-note{display:none}.pksm-grp button{padding:0 7px;font-size:12px;min-height:36px}.pksm-lab{font-size:11px;padding:3px 7px 3px 6px}}
+</style>
+
+<script>
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+
+  const view = document.getElementById('pksm-view') as HTMLElement | null;
+  const $ = (id: string) => document.getElementById(id) as HTMLElement;
+
+  function testWebGL() {
+    try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); }
+    catch { return false; }
+  }
+
+  if (view && !testWebGL()) {
+    $('pksm-load').textContent = 'Ihr Browser kann das 3D-Modell leider nicht darstellen.';
+  } else if (view) {
+    // ---------- Hilfen ----------
+    let seed = 7;
+    const R = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const rn = (a: number, b: number) => a + R() * (b - a);
+    const P = 24; // Pixel pro Meter in Fassadentexturen
+    const cv = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.max(8, Math.round(w * P)); c.height = Math.max(8, Math.round(h * P)); return c; };
+    const tex = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; };
+    const M = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(Object.assign({ roughness: .9, metalness: 0 }, o));
+    const DS = THREE.DoubleSide;
+    type C2D = CanvasRenderingContext2D;
+    const ctx2d = (c: HTMLCanvasElement) => c.getContext('2d') as C2D;
+
+    // Ziegel-Muster
+    const bt = document.createElement('canvas'); bt.width = 120; bt.height = 120;
+    { const x = ctx2d(bt); x.fillStyle = '#7c2f19'; x.fillRect(0, 0, 120, 120);
+      for (let y = 0; y < 120; y += 3) { const o = (y / 3) % 2 ? 3 : 0; for (let i = -o; i < 120; i += 6) { x.fillStyle = `hsl(${rn(7, 15)},${rn(48, 60)}%,${rn(29, 37)}%)`; x.fillRect(i, y, 5.3, 2.3); } } }
+
+    function ap(x: C2D, l: number, t: number, w: number, h: number) { const r = w / 2; x.beginPath(); x.moveTo(l, t + h); x.lineTo(l, t + r); x.arc(l + r, t + r, r, Math.PI, 0); x.lineTo(l + w, t + h); x.closePath(); }
+    function win(x: C2D, l: number, t: number, w: number, h: number) {
+      ap(x, l - 3, t - 3, w + 6, h + 3); x.fillStyle = '#55200f'; x.fill();
+      ap(x, l, t, w, h); const g = x.createLinearGradient(0, t, 0, t + h); g.addColorStop(0, '#6b808b'); g.addColorStop(1, '#1f282d'); x.fillStyle = g; x.fill();
+      x.strokeStyle = '#ebe6de'; x.lineWidth = 2; x.stroke();
+      x.beginPath(); x.moveTo(l + w / 2, t + w / 2); x.lineTo(l + w / 2, t + h); x.moveTo(l, t + w / 2); x.lineTo(l + w, t + w / 2); x.stroke();
+      x.fillStyle = '#c4b39c'; x.fillRect(l - 4, t + h, w + 8, 4);
+    }
+
+    // Geschosshöhen Altbau
+    const PL = 1.2, ST = 4.2, NS = 4, CO = .8, AT = 2.9, BT = PL + ST * NS, EAVE = BT + CO + AT;
+
+    function facade(wm: number, axes: number, door = -1) {
+      const c = cv(wm, EAVE), x = ctx2d(c), W = c.width, H = c.height, Y = (m: number) => H - m * P, ax = W / axes;
+      x.fillStyle = x.createPattern(bt, 'repeat') as CanvasPattern; x.fillRect(0, 0, W, H);
+      for (let i = 0; i <= axes; i += 2) { x.fillStyle = 'rgba(60,16,6,.3)'; x.fillRect(i * ax - .32 * P, Y(BT), .64 * P, (BT - PL) * P); }
+      for (let s = 1; s < NS; s++) { x.fillStyle = 'rgba(55,16,6,.55)'; x.fillRect(0, Y(PL + s * ST) - 4, W, 5); }
+      x.fillStyle = '#37322e'; x.fillRect(0, Y(PL), W, PL * P);
+      for (let s = 0; s < NS; s++) for (let i = 0; i < axes; i++) {
+        const cx = (i + .5) * ax, w = Math.min(1.3 * P, ax * .5), h = 2.6 * P, t = Y(PL + s * ST + .95) - h;
+        if (s === 0 && i === door) { const dw = 1.9 * P, dh = 3.6 * P, dt = Y(.3) - dh; ap(x, cx - dw / 2 - 5, dt - 5, dw + 10, dh + 5); x.fillStyle = '#c4b39c'; x.fill(); ap(x, cx - dw / 2, dt, dw, dh); x.fillStyle = '#4a2d1e'; x.fill(); continue; }
+        win(x, cx - w / 2, t, w, h);
+      }
+      x.fillStyle = '#64230f'; x.fillRect(0, Y(BT + CO), W, CO * P); x.fillStyle = 'rgba(255,255,255,.2)'; x.fillRect(0, Y(BT + CO), W, 3);
+      x.fillStyle = '#ece7df'; x.fillRect(0, 0, W, Y(BT + CO));
+      x.fillStyle = '#8fa4ae'; x.fillRect(0, Y(BT + CO + 2.3), W, 1.6 * P);
+      x.fillStyle = '#f5f2ed'; for (let m = 0; m < wm; m += 1.4) x.fillRect(m * P, Y(BT + CO + 2.3), 3, 1.6 * P);
+      return M({ map: tex(c) });
+    }
+
+    function plain(wm: number, hm: number, base: string, rows: [number, number][], gl = '#3b464d') {
+      const c = cv(wm, hm), x = ctx2d(c), W = c.width, H = c.height, Y = (m: number) => H - m * P;
+      x.fillStyle = base; x.fillRect(0, 0, W, H);
+      for (const [a, b] of rows) { x.fillStyle = gl; x.fillRect(.5 * P, Y(b), W - P, (b - a) * P); x.fillStyle = base; for (let m = .5; m < wm; m += 1.6) x.fillRect(m * P, Y(b), 3, (b - a) * P); }
+      return M({ map: tex(c) });
+    }
+
+    function fire(wm: number, hm: number) {
+      const c = cv(wm, hm), x = ctx2d(c), W = c.width, H = c.height, Y = (m: number) => H - m * P;
+      x.fillStyle = '#d68a6c'; x.fillRect(0, 0, W, H);
+      for (let i = 0; i < 5000; i++) { x.fillStyle = R() < .5 ? 'rgba(255,235,220,.06)' : 'rgba(120,50,30,.05)'; x.fillRect(R() * W, R() * H, 3, 3); }
+      for (let i = 0; i < 4; i++) { const cx = W * (i + 1) / 5, w = 2.5 * P; ap(x, cx - w / 2, Y(hm - 1.6), w, (hm - 7.6) * P); x.fillStyle = '#efe9e2'; x.fill(); }
+      return M({ map: tex(c) });
+    }
+
+    // Stehfalz-Zinkdach
+    const sc = document.createElement('canvas'); sc.width = 32; sc.height = 32;
+    { const x = ctx2d(sc); x.fillStyle = '#b5bcc2'; x.fillRect(0, 0, 32, 32); x.fillStyle = '#8f989f'; x.fillRect(0, 0, 2, 32); x.fillStyle = '#d3d8dc'; x.fillRect(2, 0, 1, 32); }
+    const zt = tex(sc); zt.wrapS = zt.wrapT = THREE.RepeatWrapping;
+    const zinc = M({ map: zt, side: DS, roughness: .6, metalness: .25 });
+
+    type V3 = [number, number, number];
+    function hip(w: number, l: number, h: number, hA: boolean, hB: boolean, mat: THREE.Material) {
+      const k = Math.min(w / 2, l / 2), A: V3 = [-w / 2, 0, -l / 2], B: V3 = [w / 2, 0, -l / 2], Cc: V3 = [w / 2, 0, l / 2], D: V3 = [-w / 2, 0, l / 2],
+        r1: V3 = [0, h, hA ? -l / 2 + k : -l / 2], r2: V3 = [0, h, hB ? l / 2 - k : l / 2];
+      const T: [V3, V3, V3, number][] = [[B, r1, Cc, 2], [Cc, r1, r2, 2], [D, r2, A, 2], [A, r2, r1, 2], [A, r1, B, 0], [Cc, r2, D, 0]];
+      const pos: number[] = [], uv: number[] = [];
+      for (const t of T) for (let i = 0; i < 3; i++) { const p = t[i] as V3; pos.push(...p); uv.push(p[t[3]] / .6, p[1] / 2); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m;
+    }
+
+    function blk(par: THREE.Object3D, u0: number, u1: number, v0: number, v1: number, h: number, m: THREE.Material | THREE.Material[], y0 = 0) {
+      const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, h, v1 - v0), m);
+      me.position.set((u0 + u1) / 2, y0 + h / 2, (v0 + v1) / 2); me.castShadow = me.receiveShadow = true; par.add(me); return me;
+    }
+
+    // ---------- Szene ----------
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    view.prepend(renderer.domElement);
+    renderer.domElement.setAttribute('aria-label', '3D-Modell der Paul-Klee-Schule');
+    renderer.domElement.setAttribute('role', 'img');
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(35, 1, 1, 2500);
+    const ctl = new OrbitControls(cam, renderer.domElement);
+    ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.maxPolarAngle = 1.52; ctl.minDistance = 15; ctl.maxDistance = 650; ctl.autoRotateSpeed = .6;
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x9c9284, .8));
+    const sun = new THREE.DirectionalLight(0xfff1df, 1.05);
+    sun.position.set(-90, 130, 80); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -140, right: 140, top: 140, bottom: -140, near: 1, far: 450 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .04;
+    sun.target.position.set(0, 0, 20); scene.add(sun, sun.target);
+
+    // Boden
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), M({ color: 0xcbc6bc }));
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(10, 50), M({ color: 0x8ea36a }));
+    lawn.rotation.x = -Math.PI / 2; lawn.position.set(18, .03, -10); lawn.receiveShadow = true; scene.add(lawn);
+
+    // Schulhof-Markierungen
+    { const c = document.createElement('canvas'); c.width = 480; c.height = 320; const x = ctx2d(c);
+      x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 5;
+      x.beginPath(); x.arc(340, 160, 70, 0, 7); x.stroke();
+      x.beginPath(); x.moveTo(60, 60); x.lineTo(60, 240); x.arc(130, 240, 70, Math.PI, 0, true); x.lineTo(200, 60); x.stroke();
+      for (let i = 0; i < 4; i++) { x.strokeRect(400, 20 + i * 40, 40, 40); }
+      const t = tex(c); const m = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.position.set(-8, .05, 90); scene.add(m); }
+
+    // Straßen
+    function streetTex(W: number) { const c = document.createElement('canvas'); c.width = 200; c.height = W * 10; const x = ctx2d(c), h = c.height;
+      x.fillStyle = '#bdb9b2'; x.fillRect(0, 0, 200, h); x.fillStyle = '#53575a'; x.fillRect(0, 30, 200, h - 60);
+      x.fillStyle = '#8a8d8f'; x.fillRect(0, 30, 200, 2); x.fillRect(0, h - 32, 200, 2);
+      x.fillStyle = '#eeeeea'; x.fillRect(0, h / 2 - 1, 100, 3);
+      const t = tex(c); t.wrapS = THREE.RepeatWrapping; return t; }
+    function street(u: number, v: number, a: number, len: number, W: number, y: number) { const g = new THREE.Group(); g.position.set(u, y, v); g.rotation.y = -a * Math.PI / 180;
+      const t = streetTex(W); t.repeat.set(len / 20, 1);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(len, W), M({ map: t })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; g.add(m); scene.add(g); }
+    street(-57, 71, 36.7, 420, 18, .02);
+    street(44, 6, 108.4, 360, 14, .03);
+
+    // ---------- Schulkomplex ----------
+    const school = new THREE.Group(); scene.add(school);
+    const bp = M({ map: (() => { const t = new THREE.CanvasTexture(bt); t.encoding = THREE.sRGBEncoding; return t; })() });
+    const flat = M({ color: 0x7d8287 });
+
+    // Hauptflügel
+    const fE = facade(46, 14), fW = facade(46, 14);
+    blk(school, -8, 8, -26, 20, EAVE, [fE, fW, flat, flat, bp, bp]);
+    // Kopfbau Nord
+    const pS = facade(10, 3), pN = facade(20, 6), pF = facade(20, 6);
+    blk(school, -10, 10, -36, -26, EAVE, [pS, pS, flat, flat, pF, pN]);
+    // Kopfbau Süd mit Eingang
+    const sW = facade(12, 4, 2), sE = facade(12, 3), sN = facade(21, 6);
+    blk(school, -9, 12, 20, 32, EAVE, [sE, sW, flat, flat, bp, sN]);
+    // Vordach Eingang
+    blk(school, -10.6, -9, 26.2, 28.8, .3, M({ color: 0xd9d4cc }), 4.3);
+    // Brandwand
+    const fwM = fire(21.6, 27), sal = M({ color: 0xd68a6c });
+    blk(school, -9.3, 12.3, 32, 32.9, 27, [sal, sal, sal, sal, fwM, sal]);
+    // Dächer
+    { const r = hip(16.8, 57, 3.4, false, false, zinc); r.position.set(0, EAVE, -2.5); school.add(r); }
+    { const r = hip(10.8, 20.8, 5, true, true, zinc); r.rotation.y = Math.PI / 2; r.position.set(0, EAVE, -31); school.add(r); }
+    { const r = hip(12.6, 21.8, 4.4, true, true, zinc); r.rotation.y = Math.PI / 2; r.position.set(1.5, EAVE, 26); school.add(r); }
+    // Schornsteine und Dachaufbauten
+    blk(school, 1.6, 2.8, -14, -12.8, 4.6, bp, EAVE);
+    blk(school, -3.2, -2, 6, 7.2, 4.4, bp, EAVE);
+    blk(school, 4, 5.4, -28, -26.6, 6, bp, EAVE);
+    blk(school, -1.2, 1.2, -2, 0, 1, M({ color: 0xa8afb5 }), EAVE + 2.6);
+    // Anbau Nordost
+    const anM = plain(9, 13, '#cfcac2', [[1.2, 2.6], [4.4, 5.8], [7.6, 9], [10.6, 12]]);
+    blk(school, 10, 18, -36, -27, 13, [anM, anM, flat, flat, anM, anM]);
+    // Verbindungsbau (L-Form)
+    const cA = plain(14, 7.5, '#6c7074', [[1.1, 2.6], [4.4, 5.9]]), cB = plain(22, 6, '#6c7074', [[1.1, 2.6], [3.8, 5.1]]), cS = plain(12, 6, '#6c7074', [[1.1, 2.6], [3.8, 5.1]]);
+    const cR = M({ color: 0x4b5054 });
+    blk(school, -4, 10, 32.9, 42, 7.5, [cS, cS, cR, cR, cA, cA]);
+    blk(school, -16, 6, 42, 54, 6, [cS, cS, cR, cR, cB, cB]);
+    // Turnhalle
+    const gL = plain(30, 10, '#d2d4d1', [[6.4, 8.8]], '#58707c'), gS = plain(24, 10, '#d2d4d1', [[6.4, 8.8]], '#58707c');
+    blk(school, -21, 9, 54, 78, 10, [gS, gS, M({ color: 0xeceeec }), flat, gL, gL]);
+    blk(school, -21.3, 9.3, 53.7, 78.3, .5, M({ color: 0xb4b8b6 }), 10);
+
+    // ---------- Bäume ----------
+    const trees = new THREE.Group(); scene.add(trees);
+    const leaf = [0x4d6a33, 0x5c7a3b, 0x425d2c, 0x6a8442].map(c => M({ color: c, flatShading: true }));
+    const trunk = M({ color: 0x5a4a3b }), ico = new THREE.IcosahedronGeometry(1, 1);
+    function tree(u: number, v: number, r: number) { const g = new THREE.Group(), h = r * 1.9;
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(.35, .6, h * .6, 7), trunk); t.position.y = h * .3; t.castShadow = true; g.add(t);
+      for (let i = 0; i < 10; i++) { const s = r * rn(.42, .62), m = new THREE.Mesh(ico, leaf[i % 4]); m.scale.set(s, s * rn(.75, .95), s);
+        const a = rn(0, 6.28), d = r * rn(0, .5); m.position.set(Math.cos(a) * d, h * rn(.55, .8), Math.sin(a) * d); m.castShadow = m.receiveShadow = true; g.add(m); }
+      g.position.set(u, 0, v); trees.add(g); }
+    ([[-33, -20, 9], [-25, -6, 9], [-40, 24, 11], [-44, 52, 11], [-30, 61, 10], [16, -8, 7], [18, -25, 6], [19, 96, 7]] as V3[]).forEach(a => tree(...a));
+
+    // ---------- Beschriftung ----------
+    const LAB: [string, V3][] = [['Hauptgebäude', [0, 28, -8]], ['Brandwand', [1.5, 24, 34]], ['Verbindungsbau', [-4, 8.5, 46]], ['Turnhalle', [-6, 11.5, 66]], ['Schulhof', [-24, 1.5, 14]], ['Gerresheimer Straße', [-41, .5, 83]]];
+    const labs = $('pksm-labs');
+    labs.innerHTML = LAB.map(l => `<div class="pksm-lab">${l[0]}</div>`).join('');
+    const labEls = [...labs.children] as HTMLElement[], LV = LAB.map(l => new THREE.Vector3(...l[1])), tmp = new THREE.Vector3();
+
+    // ---------- Ansichten ----------
+    const NORTH = new THREE.Vector3(.316, 0, -.949);
+    const V: Record<string, { p: V3; t: V3 }> = { air: { p: [78, 92, 150], t: [-6, 6, 22] }, top: { p: [-.18, 240, 22.5], t: [0, 0, 22] }, fac: { p: [-31, 4, 41], t: [-3, 12, 6] } };
+    let anim: { t0: number; fp: THREE.Vector3; ft: THREE.Vector3; tp: THREE.Vector3; tt: THREE.Vector3 } | null = null;
+    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function go(k: string) { const v = V[k]; ['air', 'top', 'fac'].forEach(n => $('pksm-v-' + n).setAttribute('aria-pressed', String(n === k)));
+      if (rm) { cam.position.set(...v.p); ctl.target.set(...v.t); return; }
+      anim = { t0: performance.now(), fp: cam.position.clone(), ft: ctl.target.clone(), tp: new THREE.Vector3(...v.p), tt: new THREE.Vector3(...v.t) }; }
+    // Im Hochformat (Handy) passt der Komplex sonst nicht ins Bild: Kamera-
+    // abstand aller Ansichten passend zum Seitenverhältnis vergrößern.
+    { const asp = view.clientWidth / Math.max(1, view.clientHeight);
+      if (asp < 1.2) { const f = Math.min(1.8, 1.05 / asp);
+        for (const v of Object.values(V)) v.p = v.p.map((c, i) => v.t[i] + (c - v.t[i]) * f) as V3; } }
+    cam.position.set(...V.air.p); ctl.target.set(...V.air.t);
+    ['air', 'top', 'fac'].forEach(n => $('pksm-v-' + n).addEventListener('click', () => go(n)));
+    function tog(id: string, f: (on: boolean) => void) { const b = $(id); b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); f(on); }); }
+    tog('pksm-t-tree', on => { trees.visible = on; });
+    tog('pksm-t-lab', on => { labs.style.display = on ? '' : 'none'; });
+    tog('pksm-t-rot', on => { ctl.autoRotate = on; });
+    ctl.addEventListener('start', () => { anim = null; });
+
+    // ---------- Größe & Schleife ----------
+    function size() { const w = view!.clientWidth, h = view!.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+    new ResizeObserver(size).observe(view); size();
+    const needle = $('pksm-needle');
+    // Nur rendern, solange das Modell im Bild ist — spart Akku beim Weiterlesen.
+    let sichtbar = true, laeuft = false;
+    function loop(now: number) {
+      if (!sichtbar) { laeuft = false; return; }
+      if (anim) { let s = Math.min(1, (now - anim.t0) / 900); s = s < .5 ? 2 * s * s : 1 - ((-2 * s + 2) ** 2) / 2;
+        cam.position.lerpVectors(anim.fp, anim.tp, s); ctl.target.lerpVectors(anim.ft, anim.tt, s); if (s >= 1) anim = null; }
+      ctl.update(); renderer.render(scene, cam);
+      const w = view!.clientWidth, h = view!.clientHeight;
+      if (labs.style.display !== 'none') labEls.forEach((el, i) => { tmp.copy(LV[i]).project(cam);
+        if (tmp.z > 1 || tmp.z < -1) { el.style.display = 'none'; return; } el.style.display = '';
+        el.style.transform = `translate(${(tmp.x + 1) / 2 * w}px,${(1 - tmp.y) / 2 * h}px) translate(-50%,-50%)`; });
+      const a = ctl.target.clone().project(cam), b = ctl.target.clone().add(NORTH.clone().multiplyScalar(20)).project(cam);
+      needle.style.transform = `rotate(${Math.atan2((b.x - a.x) * w, (b.y - a.y) * h)}rad)`;
+      requestAnimationFrame(loop);
+    }
+    function start() { if (!laeuft) { laeuft = true; requestAnimationFrame(loop); } }
+    new IntersectionObserver(([e]) => { sichtbar = e.isIntersecting; if (sichtbar) start(); }).observe(view);
+    $('pksm-load').remove();
+    start();
+  }
+</script>

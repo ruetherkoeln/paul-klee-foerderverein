@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import { SITE } from '../../data/site.ts';
 import MitmachenText from '../../components/MitmachenText.astro';
+import SchulModell from '../../components/SchulModell.astro';
 ---
 <Base title="Die Schule, die wir unterstützen" description="Die Paul-Klee-Grundschule in Düsseldorf-Zentrum — Träger der Bildungsarbeit, die unser Förderverein unterstützt.">
 
@@ -56,6 +57,21 @@ import MitmachenText from '../../components/MitmachenText.astro';
           grundschule-paul-klee.de
         </div>
       </a>
+    </div>
+  </section>
+
+  {/* 3D-MODELL */}
+  <section id="modell" class="bg-cream-50">
+    <div class="container-c border-t border-navy-900/10 py-16">
+      <div class="eyebrow mb-3">Interaktiv</div>
+      <h2 class="text-3xl md:text-4xl font-display font-bold">Die Paul-Klee-Schule im Modell.</h2>
+      <p class="mt-4 max-w-3xl leading-relaxed text-navy-900/80">
+        Der Gebäudekomplex nach Luftbild und Fassadenfoto: Ziehen dreht das Modell,
+        Mausrad oder zwei Finger zoomen, Rechtsklick verschiebt.
+      </p>
+      <div class="mt-8 border border-navy-900/10 overflow-hidden">
+        <SchulModell />
+      </div>
     </div>
   </section>
 

@@ -24,7 +24,7 @@ const isVerein = variant === 'verein';
         <div class="text-xs opacity-70 whitespace-nowrap">der Paul-Klee-Schule · Düsseldorf</div>
       </div>
     </a>
-    <nav class="hidden lg:flex items-center gap-5 xl:gap-7 text-sm font-semibold uppercase tracking-wider">
+    <nav class="hidden lg:flex items-center gap-4 xl:gap-5 2xl:gap-7 text-xs xl:text-sm font-semibold uppercase tracking-wide xl:tracking-wider">
       {MAIN_NAV.filter(item => item.label !== 'Spenden').map(item => (
         <a href={item.href} class="whitespace-nowrap hover:text-gold-500 transition-colors">{item.label}</a>
       ))}
