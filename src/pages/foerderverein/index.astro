@@ -45,8 +45,8 @@ const kennzahlen = [
 ];
 
 const brennpunkt = [
-  { color: 'border-l-pk-yellow', kicker: '> 30', title: 'Herkunftsländer', body: 'unter den Schülerfamilien — sprachliche und kulturelle Vielfalt als Alltag. Für Kinder und Lehrer: eine besondere Herausforderung.' },
-  { color: 'border-l-pk-red',    kicker: 'Tägliches Engagement', title: 'Bedarf und Grundbedürfnisse', body: 'Kinder ohne Frühstück, ohne Schulmaterial, teils ohne Unterstützung daheim.' },
+  { color: 'border-l-pk-yellow', kicker: '> 30', title: 'Herkunftsländer', body: 'sprachliche und kulturelle Vielfalt als Alltag — und als Lernchance.' },
+  { color: 'border-l-pk-red',    kicker: 'Sprache & Lesen', title: 'Lesen und Verstehen fördern', body: 'Bücher, Leseförderung und Sprachangebote — damit jedes Kind sicher lesen und verstehen lernt.' },
   { color: 'border-l-pk-blue',   kicker: 'Lücke überbrücken', title: 'Pädagogisches Konzept gestalten', body: 'Ausflüge, Musikunterricht, Sportgeräte, digitale Ausstattung — nicht im Regelbudget NRW vorgesehen.' }
 ];
 
@@ -62,7 +62,7 @@ const projekte = [
   { num: '01', color: 'border-t-pk-yellow', title: 'Aktionen, Feste & Veranstaltungen', body: 'Bezuschussung von Bastelmaterialien sowie Anschaffung von Geräten und Ausstattung für schulische Feste und Feiern.' },
   { num: '02', color: 'border-t-pk-orange', title: 'Klassenfahrten & Ausflüge', body: 'Bezuschussung von Klassenfahrten und Ausflügen.' },
   { num: '03', color: 'border-t-pk-red',    title: 'Musik, Kunst & Sport', body: 'Instrumente, Sporttrikots, Theaterworkshops — Angebote jenseits des Regelbudgets.' },
-  { num: '04', color: 'border-t-pk-blue',   title: 'Digitale Teilhabe', body: 'Tablets, Lernsoftware, Druckerpatronen, WLAN-Hotspots — damit kein Kind beim digitalen Lernen abgehängt wird.' },
+  { num: '04', color: 'border-t-pk-blue',   title: 'Digitales Lernen', body: 'Tablets, Lernsoftware und Medien für einen zeitgemäßen Unterricht.' },
   { num: '05', color: 'border-t-pk-green',  title: 'Leseförderung', body: 'Organisation und Finanzierung von Bücherbeschaffung für die Grundschulkinder.' },
   { num: '06', color: 'border-t-pk-ink',    title: 'Schulverschönerung', body: 'Beiträge zur Gestaltung von Räumen, Pausenhof und Garten — eine Umgebung, in der Kinder gern lernen.' }
 ];
@@ -119,9 +119,9 @@ const spendenStufen = [10, 25, 50, 100];
           was Kinder brauchen, und dem, was das Land bereitstellt, klafft eine Lücke.
         </p>
         <p class="mt-4 leading-relaxed text-navy-900/80">
-          Der Förderverein Paul-Klee-Schule e.V. ist ein eingetragener Verein, der
-          ausschließlich zur Unterstützung des Schullebens, der pädagogischen Arbeit und
-          der sozialen Teilhabe tätig ist.
+          Der Förderverein Paul-Klee-Schule e.V. ist ein eingetragener, gemeinnütziger
+          Verein, der ausschließlich die Bildung und Erziehung an der Paul-Klee-Schule
+          fördert — durch Unterstützung des Schullebens und der pädagogischen Arbeit.
         </p>
         <p class="mt-4 leading-relaxed text-navy-900/80">
           Jede Spende kommt in voller Höhe ohne Abzüge den Projekten zugute.
@@ -139,20 +139,20 @@ const spendenStufen = [10, 25, 50, 100];
     </div>
   </section>
 
-  {/* BRENNPUNKT */}
+  {/* VIELFALT (Anker-ID „brennpunkt“ bleibt für alte Links) */}
   <section id="brennpunkt" class="bg-cream-50">
     <div class="container-c border-t border-navy-900/10 py-16 grid md:grid-cols-2 gap-12">
       <div>
         <div class="eyebrow mb-3">Hintergrund</div>
-        <h2 class="text-3xl md:text-4xl font-display font-bold">Was bedeutet „Brennpunktschule".</h2>
+        <h2 class="text-3xl md:text-4xl font-display font-bold">Vielfalt als Bildungsauftrag.</h2>
         <p class="mt-6 leading-relaxed text-navy-900/80">
-          Der Begriff bezeichnet Schulen in sozial benachteiligten Stadtteilen, an denen ein
-          überdurchschnittlich hoher Anteil der Schülerinnen und Schüler aus einkommensschwachen
-          Familien stammt, mehrsprachig aufwächst oder besondere Förderbedarfe mitbringt.
+          An der Paul-Klee-Schule lernen Kinder aus mehr als 30 Herkunftsländern gemeinsam.
+          Viele wachsen mehrsprachig auf und bringen unterschiedliche Lernvoraussetzungen mit.
         </p>
         <p class="mt-4 leading-relaxed text-navy-900/80">
-          Das bedeutet konkret: ein höherer Bedarf an Unterstützung — bei einem Landesbudget,
-          das diese Realität nicht vollständig abdeckt. Genau dort setzt unsere Arbeit an.
+          Das ist Chance und Aufgabe zugleich: Gute Bildung braucht hier mehr Sprachförderung,
+          mehr Lesestoff und mehr Lernanlässe, als das Landesbudget vorsieht. Genau dort setzt
+          unsere Arbeit an.
         </p>
       </div>
       <div class="space-y-3">

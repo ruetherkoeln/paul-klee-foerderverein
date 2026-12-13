@@ -7,7 +7,7 @@ export const SITE = {
   shortName: 'Förderverein Paul-Klee-Schule',
   logo: '/img/foerderverein-logo.png',
   url: 'https://www.pks-foerderverein.de',
-  description: 'Wir unterstützen die Städt. Katholische Grundschule Paul-Klee in Düsseldorf-Zentrum — unter anderem mit Lernmitteln, Klassenfahrten, Frühstück und digitaler Teilhabe für rund 220 Kinder.',
+  description: 'Wir unterstützen die Städt. Katholische Grundschule Paul-Klee in Düsseldorf-Zentrum — unter anderem mit Leseförderung, Klassenfahrten, Schulfesten und digitalem Lernen für rund 220 Kinder.',
 
   // Verein-Anschrift (eigenständige Rechtsperson, Sitz an der Schule)
   address: {
